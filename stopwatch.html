@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스탑워치</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400&family=DM+Sans:wght@200;300;400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #f5f2eb;
+      --ink: #1a1814;
+      --muted: #9c9689;
+      --rule: #d8d3c8;
+      --accent: #1a1814;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      padding: 0 48px;
+    }
+
+    /* ── header rule ── */
+    header {
+      border-bottom: 1px solid var(--rule);
+      padding: 28px 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    header .wordmark {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    header .state-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+
+    header .state-label.live { color: var(--ink); }
+
+    /* ── main display ── */
+    main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      padding: 60px 0 40px;
+    }
+
+    .time-block {
+      display: flex;
+      align-items: baseline;
+      gap: 0;
+      line-height: 1;
+    }
+
+    .time-main {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: clamp(80px, 15vw, 160px);
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-sep {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: clamp(40px, 7vw, 72px);
+      color: var(--rule);
+      margin: 0 2px;
+      align-self: flex-end;
+      padding-bottom: 0.12em;
+    }
+
+    .time-ms {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: clamp(40px, 7vw, 72px);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      align-self: flex-end;
+      padding-bottom: 0.08em;
+    }
+
+    /* ── divider ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--rule);
+      margin: 36px 0;
+    }
+
+    /* ── controls ── */
+    .controls {
+      display: flex;
+      gap: 0;
+    }
+
+    .ctrl-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      border-right: 1px solid var(--rule);
+      padding: 20px 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s;
+      text-align: center;
+    }
+
+    .ctrl-btn:last-child { border-right: none; }
+    .ctrl-btn:hover:not(:disabled) { color: var(--ink); background: rgba(0,0,0,0.03); }
+    .ctrl-btn:active:not(:disabled) { background: rgba(0,0,0,0.07); }
+    .ctrl-btn:disabled { opacity: 0.3; cursor: default; }
+
+    #btn-start { color: var(--ink); }
+    #btn-start.running { color: var(--ink); }
+
+    /* ── lap list ── */
+    .laps-section {
+      margin-top: 8px;
+    }
+
+    .laps-header {
+      display: grid;
+      grid-template-columns: 60px 1fr 1fr;
+      padding: 0 0 10px;
+      border-bottom: 1px solid var(--rule);
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .laps-header span:last-child { text-align: right; }
+
+    .laps {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .laps::-webkit-scrollbar { width: 3px; }
+    .laps::-webkit-scrollbar-thumb { background: var(--rule); }
+
+    .lap-item {
+      display: grid;
+      grid-template-columns: 60px 1fr 1fr;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--rule);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+
+    .lap-item:last-child { border-bottom: none; }
+    .lap-item .lap-num { color: var(--rule); }
+    .lap-item .lap-time { color: var(--ink); }
+    .lap-item .lap-split { text-align: right; color: var(--muted); }
+    .lap-item.best .lap-time { color: #2d6a4f; }
+    .lap-item.worst .lap-time { color: #9b2226; }
+
+    footer {
+      border-top: 1px solid var(--rule);
+      padding: 16px 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--rule);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="wordmark">Stopwatch</span>
+  <span class="state-label" id="state-label">Idle</span>
+</header>
+
+<main>
+  <div class="time-block">
+    <span class="time-main" id="time">00:00</span><span class="time-sep">.</span><span class="time-ms" id="ms">00</span>
+  </div>
+
+  <hr class="divider">
+
+  <div class="controls">
+    <button class="ctrl-btn" id="btn-lap" disabled>Lap</button>
+    <button class="ctrl-btn" id="btn-start">Start</button>
+    <button class="ctrl-btn" id="btn-reset">Reset</button>
+  </div>
+
+  <div class="laps-section" id="laps-section" style="display:none">
+    <hr class="divider" style="margin-top:32px">
+    <div class="laps-header">
+      <span>#</span><span>Lap</span><span style="text-align:right">Total</span>
+    </div>
+    <div class="laps" id="laps"></div>
+  </div>
+</main>
+
+<footer>dm mono &nbsp;/&nbsp; dm sans</footer>
+
+<script>
+  let startTime = 0;
+  let elapsed = 0;
+  let timer = null;
+  let running = false;
+  let lapTimes = [];
+  let lastLapElapsed = 0;
+
+  const btnStart = document.getElementById('btn-start');
+  const btnLap = document.getElementById('btn-lap');
+  const btnReset = document.getElementById('btn-reset');
+  const timeEl = document.getElementById('time');
+  const msEl = document.getElementById('ms');
+  const lapsEl = document.getElementById('laps');
+  const lapsSection = document.getElementById('laps-section');
+  const stateLabel = document.getElementById('state-label');
+
+  function format(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const min = Math.floor(totalSec / 60).toString().padStart(2, '0');
+    const sec = (totalSec % 60).toString().padStart(2, '0');
+    const centi = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
+    return { main: `${min}:${sec}`, ms: centi };
+  }
+
+  function update() {
+    elapsed = Date.now() - startTime;
+    const f = format(elapsed);
+    timeEl.textContent = f.main;
+    msEl.textContent = f.ms;
+  }
+
+  btnStart.addEventListener('click', () => {
+    if (!running) {
+      startTime = Date.now() - elapsed;
+      timer = setInterval(update, 16);
+      running = true;
+      btnStart.textContent = 'Stop';
+      btnStart.classList.add('running');
+      btnLap.disabled = false;
+      stateLabel.textContent = 'Live';
+      stateLabel.classList.add('live');
+    } else {
+      clearInterval(timer);
+      running = false;
+      btnStart.textContent = 'Start';
+      btnStart.classList.remove('running');
+      btnLap.disabled = true;
+      stateLabel.textContent = 'Paused';
+      stateLabel.classList.remove('live');
+    }
+  });
+
+  btnLap.addEventListener('click', () => {
+    const lapElapsed = elapsed - lastLapElapsed;
+    lastLapElapsed = elapsed;
+    lapTimes.push({ lap: lapElapsed, total: elapsed });
+    lapsSection.style.display = '';
+    renderLaps();
+  });
+
+  btnReset.addEventListener('click', () => {
+    clearInterval(timer);
+    running = false;
+    elapsed = 0;
+    lastLapElapsed = 0;
+    lapTimes = [];
+    timeEl.textContent = '00:00';
+    msEl.textContent = '00';
+    btnStart.textContent = 'Start';
+    btnStart.classList.remove('running');
+    btnLap.disabled = true;
+    stateLabel.textContent = 'Idle';
+    stateLabel.classList.remove('live');
+    lapsEl.innerHTML = '';
+    lapsSection.style.display = 'none';
+  });
+
+  function renderLaps() {
+    if (lapTimes.length < 2) {
+      lapsEl.innerHTML = '';
+      addLapItem(0, lapTimes[0], false, false);
+      return;
+    }
+    const lapMs = lapTimes.map(l => l.lap);
+    const min = Math.min(...lapMs);
+    const max = Math.max(...lapMs);
+    lapsEl.innerHTML = '';
+    lapTimes.forEach((l, i) => addLapItem(i, l, l.lap === min, l.lap === max));
+    lapsEl.scrollTop = lapsEl.scrollHeight;
+  }
+
+  function addLapItem(i, data, best, worst) {
+    const fl = format(data.lap);
+    const ft = format(data.total);
+    const div = document.createElement('div');
+    div.className = 'lap-item' + (best ? ' best' : worst ? ' worst' : '');
+    div.innerHTML = `
+      <span class="lap-num">${String(i + 1).padStart(2, '0')}</span>
+      <span class="lap-time">${fl.main}.${fl.ms}</span>
+      <span class="lap-split">${ft.main}.${ft.ms}</span>`;
+    lapsEl.appendChild(div);
+  }
+</script>
+</body>
+</html>
